@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸福房貸計算器 Vibe Edition</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-glow: rgba(79, 70, 229, 0.4);
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --text-main: #1e293b;
+            --text-sub: #475569;
+            --chart-p: #4f46e5; /* Principal Color */
+            --chart-i: #fb7185; /* Interest Color */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            /* 新生成的陽光幼苗背景 */
+            background-image: url('http://googleusercontent.com/image_generation_content/2');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        .glass-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 32px;
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            overflow: hidden;
+            animation: floatUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* 左側：輸入區 */
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+            background: linear-gradient(135deg, #1e293b 0%, #4f46e5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: var(--text-sub);
+            font-size: 0.95rem;
+        }
+
+        .input-group {
+            background: rgba(255,255,255,0.5);
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.3);
+            transition: all 0.2s;
+        }
+
+        .input-group:focus-within {
+            background: rgba(255,255,255,0.8);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transform: translateY(-1px);
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-sub);
+        }
+
+        .value-display {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* 雙輸入控制：滑桿 + 數字框 */
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #e2e8f0;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 2px 6px var(--primary-glow);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        input[type="number"] {
+            width: 80px;
+            padding: 6px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: right;
+            background: rgba(255,255,255,0.8);
+            color: var(--text-main);
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* 右側：結果區 */
+        .result-section {
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* 圓環圖 */
+        .chart-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin-bottom: 24px;
+        }
+
+        .donut-chart {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            /* 這裡的 conic-gradient 會由 JS 動態更新 */
+            background: conic-gradient(
+                var(--chart-i) 0% var(--deg), 
+                var(--chart-p) var(--deg) 100%
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        }
+
+        .donut-inner {
+            width: 75%;
+            height: 75%;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .monthly-label {
+            font-size: 0.8rem;
+            color: var(--text-sub);
+            margin-bottom: 4px;
+        }
+
+        .monthly-amount {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        .stats-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.6);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-sub);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .dot.p { background: var(--chart-p); }
+        .dot.i { background: var(--chart-i); }
+
+        .stat-value {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        @keyframes floatUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* RWD */
+        @media (max-width: 768px) {
+            .glass-container {
+                grid-template-columns: 1fr;
+                padding: 24px;
+                gap: 32px;
+            }
+            .chart-container {
+                width: 160px;
+                height: 160px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="glass-container">
+    <!-- 左側輸入 -->
+    <div class="input-section">
+        <div class="header">
+            <h1>房貸試算 Vibe</h1>
+            <p>即時互動，預見美好未來</p>
+        </div>
+
+        <div class="input-group">
+            <div class="label-row">
+                <label>貸款金額 (萬元)</label>
+            </div>
+            <div class="control-row">
+                <input type="range" id="amountRange" min="100" max="5000" step="10" value="1000">
+                <input type="number" id="amountInput" value="1000">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="label-row">
+                <label>貸款年限 (年)</label>
+            </div>
+            <div class="control-row">
+                <input type="range" id="yearsRange" min="5" max="40" step="1" value="30">
+                <input type="number" id="yearsInput" value="30">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="label-row">
+                <label>年利率 (%)</label>
+            </div>
+            <div class="control-row">
+                <input type="range" id="rateRange" min="0.5" max="5" step="0.01" value="2.185">
+                <input type="number" id="rateInput" value="2.185" step="0.001">
+            </div>
+        </div>
+    </div>
+
+    <!-- 右側結果與圖表 -->
+    <div class="result-section">
+        <div class="chart-container">
+            <div class="donut-chart" id="donutChart" style="--deg: 0deg;">
+                <div class="donut-inner">
+                    <span class="monthly-label">每月應繳</span>
+                    <span class="monthly-amount" id="monthlyDisplay">$0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-label"><span class="dot p"></span>貸款總額</div>
+                <div class="stat-value" id="principalDisplay">$0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label"><span class="dot i"></span>總利息</div>
+                <div class="stat-value" id="interestDisplay">$0</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 獲取所有 DOM 元素
+    const inputs = {
+        amount: { range: document.getElementById('amountRange'), number: document.getElementById('amountInput') },
+        years: { range: document.getElementById('yearsRange'), number: document.getElementById('yearsInput') },
+        rate: { range: document.getElementById('rateRange'), number: document.getElementById('rateInput') }
+    };
+
+    const display = {
+        monthly: document.getElementById('monthlyDisplay'),
+        principal: document.getElementById('principalDisplay'),
+        interest: document.getElementById('interestDisplay'),
+        chart: document.getElementById('donutChart')
+    };
+
+    const currency = new Intl.NumberFormat('zh-TW', {
+        style: 'currency',
+        currency: 'TWD',
+        maximumFractionDigits: 0
+    });
+
+    // 初始化與事件綁定
+    function init() {
+        // 綁定所有輸入事件
+        Object.keys(inputs).forEach(key => {
+            const { range, number } = inputs[key];
+            
+            // Range 拖動時更新 Number 並計算
+            range.addEventListener('input', () => {
+                number.value = range.value;
+                calculate();
+            });
+
+            // Number 輸入時更新 Range 並計算
+            number.addEventListener('input', () => {
+                range.value = number.value;
+                calculate();
+            });
+        });
+
+        calculate(); // 初始計算
+    }
+
+    function calculate() {
+        const principal = parseFloat(inputs.amount.number.value) * 10000;
+        const years = parseFloat(inputs.years.number.value);
+        const rate = parseFloat(inputs.rate.number.value);
+
+        if (principal <= 0 || years <= 0) return;
+
+        const months = years * 12;
+        const monthlyRate = (rate / 100) / 12;
+
+        let monthlyPayment = 0;
+        
+        if (rate === 0) {
+            monthlyPayment = principal / months;
+        } else {
+            const x = Math.pow(1 + monthlyRate, months);
+            monthlyPayment = (principal * monthlyRate * x) / (x - 1);
+        }
+
+        const totalPayment = monthlyPayment * months;
+        const totalInterest = totalPayment - principal;
+
+        // 更新文字顯示
+        display.monthly.textContent = formatCurrencyShort(monthlyPayment);
+        display.principal.textContent = formatCurrencyShort(principal);
+        display.interest.textContent = formatCurrencyShort(totalInterest);
+
+        // 更新圓餅圖 (Donut Chart)
+        // 計算利息佔總額的百分比
+        // 總額 = 本金 + 利息
+        // 我們要顯示的是 利息部分的角度
+        // 總利息佔比
+        const interestRatio = totalInterest / totalPayment;
+        const interestDegrees = interestRatio * 360;
+
+        // 設定 CSS 變數來旋轉漸層
+        // 這裡邏輯：conic-gradient(利息色 0% [角度], 本金色 [角度] 100%)
+        display.chart.style.setProperty('--deg', `${interestDegrees}deg`);
+    }
+
+    // 簡化的貨幣格式 (例如 $3.6萬, 但這裡我們先用標準格式)
+    function formatCurrencyShort(value) {
+        return currency.format(value);
+    }
+
+    init();
+</script>
+
+</body>
+</html>
